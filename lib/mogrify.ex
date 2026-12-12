@@ -158,7 +158,8 @@ defmodule Mogrify do
   defp output_path_for(image, save_opts) do
     cond do
       save_opts[:in_place] -> image.path
-      image.dirty[:path] -> temporary_path_for(image)  # temp file to ensure image format applied
+      # temp file to ensure image format applied
+      image.dirty[:path] -> temporary_path_for(image)
       save_opts[:path] -> save_opts[:path]
       true -> temporary_path_for(image)
     end
@@ -185,8 +186,10 @@ defmodule Mogrify do
   end
 
   defp normalize_arguments({:image_operator, params}), do: String.split(params)
+
   defp normalize_arguments({"annotate", params}),
     do: ["-annotate"] ++ String.split(params, " ", parts: 2)
+
   defp normalize_arguments({"morphology", params}), do: ["-morphology"] ++ String.split(params)
   defp normalize_arguments({"histogram:" <> option, nil}), do: ["histogram:#{option}"]
   defp normalize_arguments({"pango", params}), do: ["pango:#{params}"]
@@ -274,6 +277,7 @@ defmodule Mogrify do
 
   defp put_frame_count(%{animated: false} = map, _),
     do: Map.put(map, :frame_count, 1)
+
   defp put_frame_count(map, text) do
     # skip the [0] lines which may be duplicated
     matches = Regex.scan(~r/\b\[[1-9][0-9]*] \S+ \d+x\d+/, text)
@@ -293,8 +297,9 @@ defmodule Mogrify do
     %{
       image
       | operations: image.operations ++ [format: format],
-        dirty: %{path: "#{rootname}#{ext}", format: downcase_format, ext: ext}
-               |> Enum.into(image.dirty)
+        dirty:
+          %{path: "#{rootname}#{ext}", format: downcase_format, ext: ext}
+          |> Enum.into(image.dirty)
     }
   end
 
@@ -420,9 +425,7 @@ defmodule Mogrify do
 
       raise ArgumentError,
         message:
-          "the option #{option_name} need arguments. Be sure to pass arguments to option_#{prefix}#{
-            option_name
-          }(arg)"
+          "the option #{option_name} need arguments. Be sure to pass arguments to option_#{prefix}#{option_name}(arg)"
     end
   end
 
@@ -461,6 +464,7 @@ defmodule Mogrify do
     config = Application.get_env(:mogrify, :"#{command}_command", [])
     path = Keyword.get(config, :path)
     args = Keyword.get(config, :args, [])
+
     if path do
       {path, args}
     else
