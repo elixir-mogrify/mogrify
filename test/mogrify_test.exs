@@ -16,6 +16,16 @@ defmodule MogrifyTest do
   @temp_test_directory "#{System.tmp_dir()}/mogrify test folder" |> Path.expand()
   @temp_image_with_space Path.join(@temp_test_directory, "1 1.jpg")
 
+  # Use this method to compare decoded pixels instead of PNG bytes.
+  # PNG bytes embed the time of writing, which breaks equality checks when timestamps differ.
+  defp pixel_signature(buffer) do
+    path = Path.join(System.tmp_dir(), "mogrify_signature_#{System.unique_integer([:positive])}.png")
+    File.write!(path, buffer)
+    signature = identify(path, format: "%#")
+    File.rm!(path)
+    signature
+  end
+
   test ".open" do
     image = open("./test/fixtures/bender.jpg")
     assert %Image{path: @fixture, ext: ".jpg"} = image
@@ -184,11 +194,7 @@ defmodule MogrifyTest do
 
     result1 = image |> custom("stdout", "png:-") |> create(buffer: true)
     result2 = image |> create(path: Path.join(System.tmp_dir(), "1.png"))
-    buffer_path = Path.join(System.tmp_dir(), "1_buffer.png")
-    File.write!(buffer_path, result1.buffer)
-
-    # The PNG bytes embed the time of writing, so compare the decoded pixels.
-    assert identify(buffer_path, format: "%#") == identify(result2.path, format: "%#")
+    assert pixel_signature(result1.buffer) == identify(result2.path, format: "%#")
   end
 
   @tag :plasma
@@ -207,8 +213,8 @@ defmodule MogrifyTest do
     result_seed10_2 = image_seed10 |> custom("stdout", "png:-") |> create(buffer: true)
     result_seed20 = image_seed20 |> custom("stdout", "png:-") |> create(buffer: true)
 
-    assert result_seed10_1.buffer == result_seed10_2.buffer
-    assert result_seed10_1.buffer != result_seed20.buffer
+    assert pixel_signature(result_seed10_1.buffer) == pixel_signature(result_seed10_2.buffer)
+    assert pixel_signature(result_seed10_1.buffer) != pixel_signature(result_seed20.buffer)
   end
 
   @tag :pango
@@ -306,11 +312,7 @@ defmodule MogrifyTest do
     result1 = image |> custom("stdout", "png:-") |> create(buffer: true)
     result2 = image |> create(path: Path.join(System.tmp_dir(), "1.png"))
 
-    buffer_path = Path.join(System.tmp_dir(), "1_buffer.png")
-    File.write!(buffer_path, result1.buffer)
-
-    # The PNG bytes embed the time of writing, so compare the decoded pixels.
-    assert identify(buffer_path, format: "%#") == identify(result2.path, format: "%#")
+    assert pixel_signature(result1.buffer) == identify(result2.path, format: "%#")
   end
 
   test ".copy" do
