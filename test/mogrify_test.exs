@@ -26,6 +26,10 @@ defmodule MogrifyTest do
     signature
   end
 
+  # Hides a value's type from the compiler's type checker, which otherwise
+  # warns about calls that are meant to raise.
+  defp untyped(value), do: Process.get(make_ref(), value)
+
   test ".open" do
     image = open("./test/fixtures/bender.jpg")
     assert %Image{path: @fixture, ext: ".jpg"} = image
@@ -596,7 +600,7 @@ defmodule MogrifyTest do
     assert_raise ArgumentError,
                  "the option rotate need arguments. Be sure to pass arguments to option_rotate(arg)",
                  fn ->
-                   open(@fixture) |> add_option(option_rotate())
+                   open(@fixture) |> add_option(untyped(option_rotate()))
                  end
   end
 
@@ -604,7 +608,7 @@ defmodule MogrifyTest do
     assert_raise ArgumentError,
                  "the option gamma need arguments. Be sure to pass arguments to option_plus_gamma(arg)",
                  fn ->
-                   open(@fixture) |> add_option(option_plus_gamma())
+                   open(@fixture) |> add_option(untyped(option_plus_gamma()))
                  end
   end
 
@@ -612,7 +616,7 @@ defmodule MogrifyTest do
     assert_raise ArgumentError,
                  "the option gaussian_blur need arguments. Be sure to pass arguments to option_gaussian_blur(arg)",
                  fn ->
-                   open(@fixture) |> add_option(option_gaussian_blur())
+                   open(@fixture) |> add_option(untyped(option_gaussian_blur()))
                  end
   end
 
