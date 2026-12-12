@@ -439,8 +439,6 @@ defmodule MogrifyTest do
     assert size_implicit == size_explicit
   end
 
-  # broken on ImageMagick 6.8.9.9
-  @tag :skip
   test ".custom annotate with multiple words" do
     path1 = Path.join(System.tmp_dir(), "1annotate.jpg")
     path2 = Path.join(System.tmp_dir(), "2annotate.jpg")
@@ -455,9 +453,7 @@ defmodule MogrifyTest do
       |> custom("annotate", "90 testing multiple words")
       |> save(path: path2)
 
-    %{size: size1} = File.stat!(image1.path)
-    %{size: size2} = File.stat!(image2.path)
-    assert size1 != size2
+    assert identify(image1.path, format: "%#") != identify(image2.path, format: "%#")
 
     File.rm!(path1)
     File.rm!(path2)

@@ -21,9 +21,10 @@ jobs:
           otp-version: ${{matrix.compat.otp}}
           elixir-version: ${{matrix.compat.elixir}}
       - name: Install ImageMagick
+        # gsfonts has the Helvetica that ImageMagick 6 draws text with by default
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -qq imagemagick
+          sudo apt-get install -qq imagemagick gsfonts
       - run: mix deps.get
       - run: mix format --check-formatted
         if: matrix.compat.lint
