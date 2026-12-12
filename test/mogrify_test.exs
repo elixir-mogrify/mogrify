@@ -184,9 +184,11 @@ defmodule MogrifyTest do
 
     result1 = image |> custom("stdout", "png:-") |> create(buffer: true)
     result2 = image |> create(path: Path.join(System.tmp_dir(), "1.png"))
-    buf1 = result1.buffer
-    {:ok, buf2} = File.read(result2.path)
-    assert buf1 == buf2
+    buffer_path = Path.join(System.tmp_dir(), "1_buffer.png")
+    File.write!(buffer_path, result1.buffer)
+
+    # The PNG bytes embed the time of writing, so compare the decoded pixels.
+    assert identify(buffer_path, format: "%#") == identify(result2.path, format: "%#")
   end
 
   @tag :plasma
@@ -304,9 +306,11 @@ defmodule MogrifyTest do
     result1 = image |> custom("stdout", "png:-") |> create(buffer: true)
     result2 = image |> create(path: Path.join(System.tmp_dir(), "1.png"))
 
-    buf1 = result1.buffer
-    {:ok, buf2} = File.read(result2.path)
-    assert buf1 == buf2
+    buffer_path = Path.join(System.tmp_dir(), "1_buffer.png")
+    File.write!(buffer_path, result1.buffer)
+
+    # The PNG bytes embed the time of writing, so compare the decoded pixels.
+    assert identify(buffer_path, format: "%#") == identify(result2.path, format: "%#")
   end
 
   test ".copy" do
