@@ -2,7 +2,7 @@ defmodule Mogrify.Options.Transform do
   alias Mogrify.Option
 
   @known_options %{
-    rotate: %Option{name: "-rotate", require_arg: true}
+    rotate:                    %Option{name: "-rotate", require_arg: true},
   }
 
   require Mogrify.Options.Helpers
