@@ -8,7 +8,7 @@ defmodule Mogrify.Mixfile do
     [
       app: :mogrify,
       version: @version,
-      elixir: ">= 1.2.0",
+      elixir: "~> 1.15",
       elixirc_paths: elixirc_paths(Mix.env()),
       package: package(),
       deps: deps(),
@@ -17,7 +17,7 @@ defmodule Mogrify.Mixfile do
   end
 
   def application do
-    [applications: [:crypto, :logger]]
+    [extra_applications: [:logger]]
   end
 
   defp deps do
