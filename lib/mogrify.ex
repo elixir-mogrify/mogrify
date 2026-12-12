@@ -7,7 +7,7 @@ defmodule Mogrify do
   """
   def open(path) do
     path = Path.expand(path)
-    unless File.regular?(path), do: raise(File.Error)
+    if not File.regular?(path), do: raise(File.Error)
 
     %Image{path: path, ext: Path.extname(path)}
   end
