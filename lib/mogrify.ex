@@ -1,7 +1,4 @@
 defmodule Mogrify do
-  use Mogrify.Compat
-
-  alias Mogrify.Compat
   alias Mogrify.Image
   alias Mogrify.Option
 
@@ -147,7 +144,7 @@ defmodule Mogrify do
   def extract_histogram_data(entry) do
     ~r/^\s+(?<count>\d+):\s+\((?<red>[\d(?:\.\d+)?)\s]+),(?<green>[\d(?:\.\d+)?)\s]+),(?<blue>[\d(?:\.\d+)?)\s]+)(,(?<alpha>[\d(?:\.\d+)?)\s]+))?\)\s+(?<hex>\#[abcdef\d]{6,8})\s+/i
     |> Regex.named_captures(entry)
-    |> Enum.map(fn {k, v} -> {k, v |> Compat.string_trim()} end)
+    |> Enum.map(fn {k, v} -> {k, v |> String.trim()} end)
     |> cleanse_histogram
   end
 
@@ -222,8 +219,8 @@ defmodule Mogrify do
   end
 
   defp do_temporary_path_for(path) do
-    name = if path, do: Path.basename(path), else: Compat.rand_uniform(999_999)
-    random = Compat.rand_uniform(999_999)
+    name = if path, do: Path.basename(path), else: :rand.uniform(999_999)
+    random = :rand.uniform(999_999)
     Path.join(System.tmp_dir(), "#{random}-#{name}")
   end
 
