@@ -58,7 +58,8 @@ defmodule Mogrify do
 
   ## Options
 
-  * `:path` - The output path of the image. Defaults to a temporary file.
+  * `:path` - The output path of the image. Defaults to a temporary file. If a directory is passed in,
+    the file goes in that directory under the file name of the image's own path.
   * `:in_place` - Overwrite the original image, ignoring `:path` option. Default `false`.
   * `:buffer` - Pass `true` to write to Collectable in Image.buffer instead of file.
   * `:into` - Used with `:buffer` to specify a Collectable. Defaults to `""`. See `System.cmd/3`.
@@ -71,10 +72,10 @@ defmodule Mogrify do
       image_after_buffer_command(image, image_collectable)
     else
       cmd_opts = [stderr_to_stdout: true]
-      output_path = output_path_for(image, opts)
+      output_path = image |> output_path_for(opts) |> file_in_directory(image)
       create_folder_if_doesnt_exist!(output_path)
 
-      {_, 0} = cmd_convert(arguments_for_creating(image, output_path, opts), cmd_opts)
+      {_, 0} = cmd_convert(arguments_for_creating(image, output_path), cmd_opts)
       image_after_command(image, output_path)
     end
   end
@@ -175,15 +176,17 @@ defmodule Mogrify do
     arguments(image) ++ [path_argument(image.path)]
   end
 
-  defp arguments_for_creating(image, path, opts) do
-    # Only an explicit :path takes its file name from the image's own path.
-    file =
-      if image.path && path == opts[:path],
-        do: Path.join(Path.dirname(path), Path.basename(image.path)),
-        else: path
-
-    arguments(image) ++ [path_argument(file)]
+  defp arguments_for_creating(image, path) do
+    arguments(image) ++ [path_argument(path)]
   end
+
+  defp file_in_directory(path, %{path: image_path}) when is_binary(image_path) do
+    if File.dir?(path) or String.ends_with?(path, "/"),
+      do: Path.join(path, Path.basename(image_path)),
+      else: path
+  end
+
+  defp file_in_directory(path, _image), do: path
 
   # ImageMagick reads an argument that starts with "-" as an option, and has no "--" to end the options.
   defp path_argument("-" <> _ = path), do: "./" <> path

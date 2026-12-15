@@ -179,14 +179,35 @@ defmodule MogrifyTest do
     refute File.exists?(stray_path)
   end
 
-  test ".create with :path names the file after the image's own path" do
-    dir = Path.join(System.tmp_dir(), "mogrify-create-#{System.unique_integer([:positive])}")
-    on_exit(fn -> File.rm_rf!(dir) end)
+  describe ".create on an image that has a path of its own" do
+    setup do
+      dir = Path.join(System.tmp_dir(), "mogrify-create-#{System.unique_integer([:positive])}")
+      File.mkdir_p!(dir)
+      on_exit(fn -> File.rm_rf!(dir) end)
+      {:ok, dir: dir, image: %Image{path: "own.png", ext: ".png"} |> canvas("white")}
+    end
 
-    %Image{path: "named.png", ext: ".png"} |> canvas("white") |> create(path: Path.join(dir, "ignored.png"))
+    test "writes to the :path it is given", %{dir: dir, image: image} do
+      path = Path.join(dir, "given.jpg")
 
-    assert File.regular?(Path.join(dir, "named.png"))
-    refute File.exists?(Path.join(dir, "ignored.png"))
+      assert %Image{path: ^path, ext: ".jpg"} = create(image, path: path)
+      assert File.regular?(path)
+      assert File.ls!(dir) == ["given.jpg"]
+    end
+
+    test "keeps its file name when :path is a directory", %{dir: dir, image: image} do
+      path = Path.join(dir, "own.png")
+
+      assert %Image{path: ^path, ext: ".png"} = create(image, path: dir)
+      assert File.regular?(path)
+    end
+
+    test "keeps its file name when :path ends in a slash", %{dir: dir, image: image} do
+      path = Path.join([dir, "new", "own.png"])
+
+      assert %Image{path: ^path, ext: ".png"} = create(image, path: Path.join(dir, "new") <> "/")
+      assert File.regular?(path)
+    end
   end
 
   test "create should create directory if it doesn't exist" do
