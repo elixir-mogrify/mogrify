@@ -478,6 +478,26 @@ defmodule MogrifyTest do
     File.rm!(path2)
   end
 
+  test ".limit" do
+    path = Path.join(System.tmp_dir(), "1limit.jpg")
+    on_exit(fn -> File.rm(path) end)
+
+    open(@fixture) |> limit("memory 64MiB") |> save(path: path)
+    assert File.regular?(path)
+    File.rm!(path)
+
+    open(@fixture) |> limit(:memory, "64MiB") |> save(path: path)
+    assert File.regular?(path)
+  end
+
+  test ".limit/3 with a value that has a space" do
+    path = Path.join(System.tmp_dir(), "1limit.jpg")
+    on_exit(fn -> File.rm(path) end)
+
+    open(@fixture) |> limit(:memory, "64 MiB") |> save(path: path)
+    assert File.regular?(path)
+  end
+
   test ".custom morphology succeeds" do
     path = Path.join(System.tmp_dir(), "1.jpg")
 

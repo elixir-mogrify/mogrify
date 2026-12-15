@@ -205,6 +205,7 @@ defmodule Mogrify do
   defp normalize_arguments({option, nil}), do: ["-#{option}"]
   defp normalize_arguments({"+" <> option, params}), do: ["+#{option}", to_string(params)]
   defp normalize_arguments({"-" <> option, params}), do: ["-#{option}", to_string(params)]
+  defp normalize_arguments({:limit, {type, value}}), do: ["-limit", to_string(type), to_string(value)]
   defp normalize_arguments({:limit, params}), do: ["-limit"] ++ String.split(params)
   defp normalize_arguments({option, params}), do: ["-#{option}", to_string(params)]
 
@@ -307,8 +308,7 @@ defmodule Mogrify do
   Sets a pixel cache resource limit.
   """
   def limit(image, type, value) do
-    image
-    |> limit("#{type} #{value}")
+    %{image | operations: image.operations ++ [limit: {type, value}]}
   end
 
   @doc """
