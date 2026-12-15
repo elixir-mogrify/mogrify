@@ -226,10 +226,40 @@ defmodule Mogrify do
     do_temporary_path_for(path)
   end
 
+  # The longest file name that most filesystems take.
+  @max_file_name_bytes 255
+
   defp do_temporary_path_for(path) do
     name = if path, do: Path.basename(path), else: :rand.uniform(999_999)
-    random = :rand.uniform(999_999)
-    Path.join(System.tmp_dir(), "#{random}-#{name}")
+    # Wide enough that concurrent calls on the same file name do not collide.
+    random = :crypto.strong_rand_bytes(16) |> :binary.decode_unsigned()
+    prefix = "#{random}-"
+    name = shorten_file_name("#{name}", @max_file_name_bytes - byte_size(prefix))
+    Path.join(System.tmp_dir(), prefix <> name)
+  end
+
+  # Keeps the extension, which decides the format that ImageMagick writes.
+  defp shorten_file_name(name, max_bytes) when byte_size(name) <= max_bytes, do: name
+
+  defp shorten_file_name(name, max_bytes) do
+    ext = Path.extname(name)
+
+    if byte_size(ext) < max_bytes do
+      take_bytes(Path.rootname(name, ext), max_bytes - byte_size(ext)) <> ext
+    else
+      take_bytes(name, max_bytes)
+    end
+  end
+
+  # Cuts between characters, so that a UTF-8 name stays valid.
+  defp take_bytes(string, max_bytes) do
+    string
+    |> String.graphemes()
+    |> Enum.reduce_while("", fn grapheme, taken ->
+      if byte_size(taken) + byte_size(grapheme) <= max_bytes,
+        do: {:cont, taken <> grapheme},
+        else: {:halt, taken}
+    end)
   end
 
   @doc """

@@ -346,6 +346,44 @@ defmodule MogrifyTest do
     assert Regex.match?(~r(#{tmp_dir}#{slash}\d+-ben\sder\.jpg), image.path)
   end
 
+  test ".temporary_path_for does not repeat a path" do
+    image = open(@fixture)
+    paths = for _ <- 1..5000, do: temporary_path_for(image)
+
+    assert length(Enum.uniq(paths)) == 5000
+  end
+
+  test ".temporary_path_for keeps a short file name" do
+    name = %Image{path: "/somewhere/bender.jpg"} |> temporary_path_for() |> Path.basename()
+
+    assert Regex.match?(~r/^\d+-bender\.jpg$/, name)
+  end
+
+  test ".temporary_path_for shortens a file name that would pass 255 bytes" do
+    long_name = String.duplicate("a", 236) <> ".jpg"
+    name = %Image{path: "/somewhere/" <> long_name} |> temporary_path_for() |> Path.basename()
+
+    assert byte_size(name) <= 255
+    assert Regex.match?(~r/^\d+-a+\.jpg$/, name)
+  end
+
+  test ".temporary_path_for shortens a multi-byte file name on a character boundary" do
+    long_name = String.duplicate("é", 120) <> ".jpg"
+    name = %Image{path: "/somewhere/" <> long_name} |> temporary_path_for() |> Path.basename()
+
+    assert byte_size(name) <= 255
+    assert String.valid?(name)
+    assert Regex.match?(~r/^\d+-é+\.jpg$/u, name)
+  end
+
+  test ".temporary_path_for shortens a file name whose extension is too long to keep" do
+    long_name = "a." <> String.duplicate("b", 300)
+    name = %Image{path: "/somewhere/" <> long_name} |> temporary_path_for() |> Path.basename()
+
+    assert byte_size(name) <= 255
+    assert Regex.match?(~r/^\d+-a\.b+$/, name)
+  end
+
   test ".verbose" do
     image = open(@fixture)
     assert %Image{format: "jpeg", height: 292, width: 300, animated: false} = verbose(image)
