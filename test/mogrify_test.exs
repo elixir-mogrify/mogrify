@@ -624,4 +624,55 @@ defmodule MogrifyTest do
   test ".auto_orient should not hang" do
     open(@fixture) |> auto_orient |> save
   end
+
+  describe "a path that starts with a dash" do
+    setup do
+      dir = Path.join(System.tmp_dir(), "mogrify-dash-#{System.unique_integer([:positive])}")
+      File.mkdir_p!(dir)
+      File.cp!(@fixture, Path.join(dir, "-negate"))
+      File.cp!(@fixture_rgbw, Path.join(dir, "-flip"))
+
+      cwd = File.cwd!()
+      File.cd!(dir)
+
+      on_exit(fn ->
+        File.cd!(cwd)
+        File.rm_rf!(dir)
+      end)
+    end
+
+    test "is identified as a file" do
+      assert %{format: "jpeg", height: 292, width: 300} = identify("-negate")
+      assert "300" = identify("-negate", format: "%w")
+      assert %Image{format: "jpeg", width: 300} = verbose(%Image{path: "-negate"})
+    end
+
+    test "raises when there is no such file" do
+      assert_raise MatchError, fn -> identify("-version") end
+      assert_raise MatchError, fn -> identify("-version", format: "%w") end
+    end
+
+    test "is saved from and to" do
+      image = %Image{path: "-negate", ext: ""} |> save(path: "-out.jpg")
+
+      assert %Image{path: "-out.jpg"} = image
+      assert identify("-out.jpg", format: "%#") == open(@fixture) |> save |> Map.fetch!(:path) |> identify(format: "%#")
+    end
+
+    test "is saved in place" do
+      image = %Image{path: "-negate", ext: ""} |> resize("150x150") |> save(in_place: true) |> verbose
+      assert %Image{path: "-negate", width: 150} = image
+    end
+
+    test "is read by histogram" do
+      assert histogram(%Image{path: "-flip"}) == histogram(open(@fixture_rgbw))
+    end
+
+    test "is created in a directory that starts with a dash" do
+      image = %Image{} |> canvas("white") |> create(path: "-dir/1.png")
+
+      assert %Image{path: "-dir/1.png"} = image
+      assert File.regular?("-dir/1.png")
+    end
+  end
 end

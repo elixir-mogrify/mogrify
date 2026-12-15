@@ -100,7 +100,7 @@ defmodule Mogrify do
   """
   def histogram(image) do
     img = image |> custom("format", "%c")
-    args = arguments(img) ++ [image.path, "histogram:info:-"]
+    args = arguments(img) ++ [path_argument(image.path), "histogram:info:-"]
 
     res = cmd_convert(args, stderr_to_stdout: false)
 
@@ -167,19 +167,23 @@ defmodule Mogrify do
 
   # used with `convert`
   defp arguments_for_saving(image, path) do
-    [image.path] ++ arguments(image) ++ [path]
+    [path_argument(image.path)] ++ arguments(image) ++ [path_argument(path)]
   end
 
   # used with `mogrify`
   defp arguments_for_saving_in_place(image) do
-    arguments(image) ++ [image.path]
+    arguments(image) ++ [path_argument(image.path)]
   end
 
   defp arguments_for_creating(image, path) do
     basename = if image.path, do: Path.basename(image.path), else: Path.basename(path)
-    base_arguments = [Path.join(Path.dirname(path), basename)]
+    base_arguments = [path_argument(Path.join(Path.dirname(path), basename))]
     arguments(image) ++ base_arguments
   end
+
+  # ImageMagick reads an argument that starts with "-" as an option, and has no "--" to end the options.
+  defp path_argument("-" <> _ = path), do: "./" <> path
+  defp path_argument(path), do: path
 
   defp arguments(image) do
     Enum.flat_map(image.operations, &normalize_arguments/1)
@@ -241,7 +245,7 @@ defmodule Mogrify do
   Provides "identify" information about an image.
   """
   def identify(file_path) do
-    args = [file_path]
+    args = [path_argument(file_path)]
     {output, 0} = cmd_identify(args, stderr_to_stdout: false)
 
     output
@@ -254,7 +258,7 @@ defmodule Mogrify do
   Example: identify(file_path, format: "'%[orientation]'")
   """
   def identify(file_path, format: option) do
-    args = ["-format"] ++ [option] ++ [file_path]
+    args = ["-format"] ++ [option] ++ [path_argument(file_path)]
     {output, 0} = cmd_identify(args, stderr_to_stdout: false)
     output |> String.replace("'", "")
   end
