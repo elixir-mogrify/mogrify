@@ -74,7 +74,7 @@ defmodule Mogrify do
       output_path = output_path_for(image, opts)
       create_folder_if_doesnt_exist!(output_path)
 
-      {_, 0} = cmd_convert(arguments_for_creating(image, output_path), cmd_opts)
+      {_, 0} = cmd_convert(arguments_for_creating(image, output_path, opts), cmd_opts)
       image_after_command(image, output_path)
     end
   end
@@ -175,10 +175,14 @@ defmodule Mogrify do
     arguments(image) ++ [path_argument(image.path)]
   end
 
-  defp arguments_for_creating(image, path) do
-    basename = if image.path, do: Path.basename(image.path), else: Path.basename(path)
-    base_arguments = [path_argument(Path.join(Path.dirname(path), basename))]
-    arguments(image) ++ base_arguments
+  defp arguments_for_creating(image, path, opts) do
+    # Only an explicit :path takes its file name from the image's own path.
+    file =
+      if image.path && path == opts[:path],
+        do: Path.join(Path.dirname(path), Path.basename(image.path)),
+        else: path
+
+    arguments(image) ++ [path_argument(file)]
   end
 
   # ImageMagick reads an argument that starts with "-" as an option, and has no "--" to end the options.

@@ -163,6 +163,32 @@ defmodule MogrifyTest do
     File.rm_rf!(@temp_test_directory)
   end
 
+  test ".create without :path writes to the temporary path it returns" do
+    name = "mogrify_create_#{System.unique_integer([:positive])}.png"
+    stray_path = Path.join(System.tmp_dir(), name)
+
+    image = %Image{path: name, ext: ".png"} |> canvas("white") |> create()
+
+    on_exit(fn ->
+      File.rm(image.path)
+      File.rm(stray_path)
+    end)
+
+    assert image.path != stray_path
+    assert File.regular?(image.path)
+    refute File.exists?(stray_path)
+  end
+
+  test ".create with :path names the file after the image's own path" do
+    dir = Path.join(System.tmp_dir(), "mogrify-create-#{System.unique_integer([:positive])}")
+    on_exit(fn -> File.rm_rf!(dir) end)
+
+    %Image{path: "named.png", ext: ".png"} |> canvas("white") |> create(path: Path.join(dir, "ignored.png"))
+
+    assert File.regular?(Path.join(dir, "named.png"))
+    refute File.exists?(Path.join(dir, "ignored.png"))
+  end
+
   test "create should create directory if it doesn't exist" do
     path_to_delete = Path.join(System.tmp_dir(), "/folder-doesnt-exist1-b/")
     path = path_to_delete <> "/folder-doesnt-exist2/folder-doesnt-exist3/1.jpg"
