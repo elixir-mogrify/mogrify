@@ -189,8 +189,9 @@ defmodule Mogrify do
 
   defp file_in_directory(path, _image), do: path
 
-  # ImageMagick reads an argument that starts with "-" as an option, and has no "--" to end the options.
+  # ImageMagick reads an argument that starts with "-" or "+" as an option, and has no "--" to end the options.
   defp path_argument("-" <> _ = path), do: "./" <> path
+  defp path_argument("+" <> _ = path), do: "./" <> path
   defp path_argument(path), do: path
 
   defp arguments(image) do
