@@ -383,7 +383,7 @@ defmodule Mogrify do
   end
 
   def canvas(image, color) do
-    image_operator(image, "xc:#{color}")
+    custom(image, "canvas", color)
   end
 
   def add_option(image, option) do

@@ -174,6 +174,19 @@ defmodule MogrifyTest do
     File.rm_rf!(path_to_delete)
   end
 
+  test ".canvas with a color that has spaces" do
+    path1 = Path.join(System.tmp_dir(), "1canvas.png")
+    path2 = Path.join(System.tmp_dir(), "2canvas.png")
+
+    image1 = %Image{} |> custom("size", "2x2") |> canvas("rgb(255, 0, 0)") |> create(path: path1)
+    image2 = %Image{} |> custom("size", "2x2") |> canvas("red") |> create(path: path2)
+
+    assert identify(image1.path, format: "%#") == identify(image2.path, format: "%#")
+
+    File.rm!(path1)
+    File.rm!(path2)
+  end
+
   @tag :plasma
   test "plasma success" do
     path = Path.join(System.tmp_dir(), "1.jpg")
