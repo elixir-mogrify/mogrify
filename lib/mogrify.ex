@@ -51,10 +51,11 @@ defmodule Mogrify do
   end
 
   @doc """
-  Creates or saves image.
+  Creates an image from image operators, such as `canvas/2` or `custom(image, "pango", markup)`.
 
-  Uses the `convert` command, which accepts both existing images, or image
-  operators. If you have an existing image, prefer save/2.
+  Runs `convert` with the image's operations and an output path only. The file at the image's
+  own path is never read, so `create/2` cannot change an image from `open/1`.
+  When using `open/1`, you must use `save/2` instead of `create/2`.
 
   ## Options
 
