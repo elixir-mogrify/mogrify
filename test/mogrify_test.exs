@@ -583,6 +583,15 @@ defmodule MogrifyTest do
     assert File.regular?(path)
   end
 
+  test ".limit applies before save reads the image" do
+    path = Path.join(System.tmp_dir(), "2limit.jpg")
+    on_exit(fn -> File.rm(path) end)
+
+    assert_raise MatchError, fn -> open(@fixture) |> limit(:width, 10) |> save(path: path) end
+    assert_raise MatchError, fn -> open(@fixture) |> limit("width 10") |> save(path: path) end
+    assert_raise MatchError, fn -> open(@fixture) |> resize("5x5") |> limit(:width, 10) |> save(path: path) end
+  end
+
   test ".custom morphology succeeds" do
     path = Path.join(System.tmp_dir(), "1.jpg")
 

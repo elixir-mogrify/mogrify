@@ -169,7 +169,11 @@ defmodule Mogrify do
 
   # used with `convert`
   defp arguments_for_saving(image, path) do
-    [path_argument(image.path)] ++ arguments(image) ++ [path_argument(path)]
+    # A limit only covers arguments following it, so hoist it ahead of the input image.
+    {limits, operations} = Enum.split_with(image.operations, &match?({:limit, _}, &1))
+
+    operation_arguments(limits) ++
+      [path_argument(image.path)] ++ operation_arguments(operations) ++ [path_argument(path)]
   end
 
   # used with `mogrify`
@@ -194,8 +198,10 @@ defmodule Mogrify do
   defp path_argument("+" <> _ = path), do: "./" <> path
   defp path_argument(path), do: path
 
-  defp arguments(image) do
-    Enum.flat_map(image.operations, &normalize_arguments/1)
+  defp arguments(image), do: operation_arguments(image.operations)
+
+  defp operation_arguments(operations) do
+    Enum.flat_map(operations, &normalize_arguments/1)
   end
 
   defp normalize_arguments({:image_operator, params}), do: String.split(params)
@@ -345,6 +351,8 @@ defmodule Mogrify do
 
   @doc """
   Sets a pixel cache resource limit.
+
+  `save/2` applies the limit before it reads the image, wherever `limit/3` is called in the pipeline.
   """
   def limit(image, type, value) do
     %{image | operations: image.operations ++ [limit: {type, value}]}
@@ -352,6 +360,8 @@ defmodule Mogrify do
 
   @doc """
   Sets a pixel cache resource limit, in the form of a space-separated string (e.g. `"memory 30mb"`).
+
+  `save/2` applies the limit before it reads the image, wherever `limit/2` is called in the pipeline.
   """
   def limit(image, params) do
     %{image | operations: image.operations ++ [limit: params]}
