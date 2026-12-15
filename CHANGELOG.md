@@ -5,9 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## 0.10.0 (2026-12-15)
 
-* Requires Elixir 1.15.
+* Breaking changes
+  * `create/2` now writes to the `:path` it is given and returns that path, as expected. In previous versions, an image with a path of its own would keep its file name and take only the directory from `create/2`'s `:path`, which was unintuitive. Note that the image still keeps its file name when `create/2`'s `:path` is a directory.
+  * `canvas/2` now passes its string to ImageMagick as one color, so a color that has spaces, such as `rgb(255, 0, 0)`, works. In previous versions the string was split on spaces, and `canvas("white -alpha on")` passed `-alpha on` as an option. Pass options with `custom/3` instead, as in `canvas("white") |> custom("alpha", "on")`.
+  * Requires Elixir 1.15 or higher
+
+* Bugfixes
+  * `identify/1`, `save/2` and `create/2` handle a path that starts with `-` or `+`
+  * Fixed `identify/1` and `verbose/1` misreading the format, size or frame count for some file names
+  * Fixed `limit/3` with a value that has a space
+  * `limit/2` and `limit/3` now apply while `save/2` reads the input image
+  * Temporary file names are far less likely to collide
+  * `create/2` without `:path` writes to the temporary path it returns
 
 ## 0.9.3 (2023-05-30)
 
