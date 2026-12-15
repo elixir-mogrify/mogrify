@@ -245,12 +245,21 @@ defmodule Mogrify do
   Provides "identify" information about an image.
   """
   def identify(file_path) do
-    args = [path_argument(file_path)]
+    # The default output starts with the file name, which is hard to tell apart from the format and size.
+    args = ["-format", "%m %w %h\n", path_argument(file_path)]
     {output, 0} = cmd_identify(args, stderr_to_stdout: false)
 
-    output
-    |> image_information_string_to_map()
-    |> put_frame_count(output)
+    [first_frame | _] = frames = String.split(output, "\n", trim: true)
+    [format, width, height] = String.split(first_frame)
+    frame_count = length(frames)
+
+    %{
+      format: String.downcase(format),
+      width: String.to_integer(width),
+      height: String.to_integer(height),
+      animated: frame_count > 1,
+      frame_count: frame_count
+    }
   end
 
   @doc """
@@ -261,33 +270,6 @@ defmodule Mogrify do
     args = ["-format"] ++ [option] ++ [path_argument(file_path)]
     {output, 0} = cmd_identify(args, stderr_to_stdout: false)
     output |> String.replace("'", "")
-  end
-
-  defp image_information_string_to_map(image_information_string) do
-    ~r/\b(?<animated>\[0])? (?<format>\S+) (?<width>\d+)x(?<height>\d+)/
-    |> Regex.named_captures(image_information_string)
-    |> Enum.map(&normalize_verbose_term/1)
-    |> Enum.into(%{})
-  end
-
-  defp normalize_verbose_term({"animated", "[0]"}), do: {:animated, true}
-  defp normalize_verbose_term({"animated", ""}), do: {:animated, false}
-
-  defp normalize_verbose_term({key, value}) when key in ["width", "height"] do
-    {String.to_atom(key), String.to_integer(value)}
-  end
-
-  defp normalize_verbose_term({key, value}), do: {String.to_atom(key), String.downcase(value)}
-
-  defp put_frame_count(%{animated: false} = map, _),
-    do: Map.put(map, :frame_count, 1)
-
-  defp put_frame_count(map, text) do
-    # skip the [0] lines which may be duplicated
-    matches = Regex.scan(~r/\b\[[1-9][0-9]*] \S+ \d+x\d+/, text)
-    # add 1 for the skipped [0] frame
-    frame_count = length(matches) + 1
-    Map.put(map, :frame_count, frame_count)
   end
 
   @doc """

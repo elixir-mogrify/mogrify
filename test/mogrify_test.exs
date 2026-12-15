@@ -675,4 +675,28 @@ defmodule MogrifyTest do
       assert File.regular?("-dir/1.png")
     end
   end
+
+  describe "a file name that looks like identify output" do
+    setup do
+      dir = Path.join(System.tmp_dir(), "mogrify-identify-#{System.unique_integer([:positive])}")
+      File.mkdir_p!(dir)
+      on_exit(fn -> File.rm_rf!(dir) end)
+      {:ok, dir: dir}
+    end
+
+    test "does not change the format and size", %{dir: dir} do
+      path = Path.join(dir, "x PNG 1x1 .jpg")
+      File.cp!(@fixture, path)
+
+      assert %{format: "jpeg", height: 292, width: 300, animated: false, frame_count: 1} = identify(path)
+      assert %Image{format: "jpeg", height: 292, width: 300} = open(path) |> verbose
+    end
+
+    test "does not change the frame count", %{dir: dir} do
+      path = Path.join(dir, "a[7] GIF 9x9 .gif")
+      File.cp!(@fixture_animated, path)
+
+      assert %{format: "gif", animated: true, frame_count: 2} = identify(path)
+    end
+  end
 end
