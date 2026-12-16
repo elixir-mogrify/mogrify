@@ -694,7 +694,7 @@ defmodule MogrifyTest do
     assert is_list(hist) and length(hist) > 0
   end
 
-  # RGB values and counts differ by system and ImageMagick version
+  # Skipped because RGB values and counts differ by system and ImageMagick version
   @tag :skip
   test ".histogram with fractional rgb values" do
     hist =

@@ -54,7 +54,7 @@ defmodule Mogrify do
   Creates an image from image operators, such as `canvas/2` or `custom(image, "pango", markup)`.
 
   Runs `convert` with the image's operations and an output path only. The file at the image's
-  own path is never read, so `create/2` cannot change an image from `open/1`.
+  own path is never read.
   When using `open/1`, you must use `save/2` instead of `create/2`.
 
   ## Options
@@ -193,7 +193,7 @@ defmodule Mogrify do
 
   defp file_in_directory(path, _image), do: path
 
-  # ImageMagick reads an argument that starts with "-" or "+" as an option, and has no "--" to end the options.
+  # Prefixes "./" so that ImageMagick reads a path that starts with "-" or "+" as a file and not as an option.
   defp path_argument("-" <> _ = path), do: "./" <> path
   defp path_argument("+" <> _ = path), do: "./" <> path
   defp path_argument(path), do: path
@@ -253,7 +253,7 @@ defmodule Mogrify do
     Path.join(System.tmp_dir(), prefix <> name)
   end
 
-  # Keeps the extension, which decides the format that ImageMagick writes.
+  # Keeps the extension if it fits, because it decides the format that ImageMagick writes.
   defp shorten_file_name(name, max_bytes) when byte_size(name) <= max_bytes, do: name
 
   defp shorten_file_name(name, max_bytes) do
@@ -291,7 +291,7 @@ defmodule Mogrify do
   Provides "identify" information about an image.
   """
   def identify(file_path) do
-    # The default output starts with the file name, which is hard to tell apart from the format and size.
+    # Leaves out the file name that the default output starts with, because a name can look like a format and size.
     args = ["-format", "%m %w %h\n", path_argument(file_path)]
     {output, 0} = cmd_identify(args, stderr_to_stdout: false)
 
